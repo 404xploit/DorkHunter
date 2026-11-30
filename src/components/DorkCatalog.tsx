@@ -8,10 +8,10 @@ interface DorkCatalogProps {
   selectedDorks: string[];
 }
 
-export const DorkCatalog: React.FC<DorkCatalogProps> = ({ 
-  dorks, 
-  onSelectDork, 
-  selectedDorks 
+export const DorkCatalog: React.FC<DorkCatalogProps> = ({
+  dorks,
+  onSelectDork,
+  selectedDorks,
 }) => {
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -43,14 +43,14 @@ export const DorkCatalog: React.FC<DorkCatalogProps> = ({
           {dorks.length} dorks • {selectedDorks.length} selected
         </div>
       </div>
-      
+
       <div className="grid gap-4">
         {dorks.map((dork) => (
           <div
             key={dork.id}
             className={`bg-slate-800/30 rounded-lg border transition-all hover:bg-slate-800/50 ${
-              selectedDorks.includes(dork.id) 
-                ? 'border-blue-500 ring-1 ring-blue-500/20' 
+              selectedDorks.includes(dork.id)
+                ? 'border-blue-500 ring-1 ring-blue-500/20'
                 : 'border-slate-700/50 hover:border-slate-600'
             }`}
           >
@@ -62,26 +62,27 @@ export const DorkCatalog: React.FC<DorkCatalogProps> = ({
                   </div>
                   <h3 className="font-medium text-white">{dork.description}</h3>
                 </div>
-                
+
                 <div className="flex items-center space-x-2">
                   <span className={`px-2 py-1 rounded-full text-xs font-medium ${getNoiseLevelColor(dork.noiseLevel)}`}>
                     {dork.noiseLevel}
                   </span>
                   <button
                     onClick={() => copyToClipboard(dork.query)}
+                    aria-label={`Copy ${dork.description}`}
                     className="p-1 text-slate-400 hover:text-white transition-colors"
                   >
                     <Copy className="h-4 w-4" />
                   </button>
                 </div>
               </div>
-              
+
               <div className="bg-slate-900/50 rounded-lg p-3 mb-3">
                 <code className="text-sm text-green-400 font-mono break-all">
                   {dork.query}
                 </code>
               </div>
-              
+
               <div className="flex flex-wrap gap-2 mb-3">
                 {dork.tags.map((tag) => (
                   <span
@@ -93,14 +94,14 @@ export const DorkCatalog: React.FC<DorkCatalogProps> = ({
                   </span>
                 ))}
               </div>
-              
+
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-4 text-xs text-slate-400">
                   <span className="capitalize">{dork.category.replace('-', ' ')}</span>
                   <span>{dork.platform.join(', ')}</span>
                   <span className="capitalize">{dork.assetType}</span>
                 </div>
-                
+
                 <div className="flex items-center space-x-2">
                   <button
                     onClick={() => onSelectDork(dork)}
@@ -112,13 +113,19 @@ export const DorkCatalog: React.FC<DorkCatalogProps> = ({
                   >
                     {selectedDorks.includes(dork.id) ? 'Selected' : 'Select'}
                   </button>
-                  
-                  <button className="p-1 text-slate-400 hover:text-white transition-colors">
+
+                  <a
+                    href={`https://www.google.com/search?q=${encodeURIComponent(dork.query)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Search Google for ${dork.description}`}
+                    className="p-1 text-slate-400 hover:text-white transition-colors"
+                  >
                     <ExternalLink className="h-4 w-4" />
-                  </button>
+                  </a>
                 </div>
               </div>
-              
+
               {dork.examples && dork.examples.length > 0 && (
                 <div className="mt-3 pt-3 border-t border-slate-700/50">
                   <p className="text-xs text-slate-400 mb-2">Examples:</p>
