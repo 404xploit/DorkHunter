@@ -104,24 +104,28 @@ const detectTechnologies = (content: string, random: () => number): string[] => 
 };
 
 export const performSearch = async (query: string, filters: FilterState): Promise<SearchResult[]> => {
+  const normalizedQuery = query.trim().replace(/\s+/g, ' ');
+  if (!normalizedQuery) return [];
+
   const context = [
-    query,
-    filters.searchTerm,
-    ...filters.categories,
-    ...filters.platforms,
-    ...filters.assetTypes,
-    ...filters.noiseLevel,
+    normalizedQuery,
+    filters.searchTerm.trim(),
+    ...filters.categories.slice().sort(),
+    ...filters.platforms.slice().sort(),
+    ...filters.assetTypes.slice().sort(),
+    ...filters.noiseLevel.slice().sort(),
   ].filter(Boolean).join(' ');
   const random = createRandom(hashString(context));
 
   await new Promise((resolve) => setTimeout(resolve, 600));
 
+  const timestamp = new Date().toISOString();
   const resultCount = Math.floor(random() * 8) + 5;
   const results = Array.from({ length: resultCount }, (_, index) => {
     const domain = pick(domains, random);
     const url = `https://${domain}/${pick(paths, random)}`;
     const title = pick(titles, random);
-    const snippet = `${pick(snippets, random)} Demo match for: ${query.trim()}.`;
+    const snippet = `${pick(snippets, random)} Demo match for: ${normalizedQuery}.`;
 
     return {
       id: `result-${hashString(`${context}-${index}`)}`,
@@ -131,7 +135,7 @@ export const performSearch = async (query: string, filters: FilterState): Promis
       domain,
       detectedTechnologies: detectTechnologies(`${url} ${snippet}`, random),
       riskLevel: generateRiskLevel(random),
-      timestamp: new Date().toISOString(),
+      timestamp,
     } satisfies SearchResult;
   });
 
@@ -139,7 +143,23 @@ export const performSearch = async (query: string, filters: FilterState): Promis
   return results.sort((first, second) => riskOrder[first.riskLevel] - riskOrder[second.riskLevel]);
 };
 
-const escapeCsv = (value: string) => `"${value.replace(/"/g, '""')}"`;
+const escapeCsv = (value: string) => {
+  const containsFormula = /^[\u0000-\u0020\uFEFF]*[=+\-@]/.test(value);
+  const startsWithControl = /^[\t\r\n]/.test(value);
+  const safeValue = containsFormula || startsWithControl ? `'${value}` : value;
+  return `"${safeValue.replace(/"/g, '""')}"`;
+};
+
+export const getExportMimeType = (format: 'json' | 'csv' | 'markdown'): string => {
+  switch (format) {
+    case 'json':
+      return 'application/json;charset=utf-8';
+    case 'csv':
+      return 'text/csv;charset=utf-8';
+    case 'markdown':
+      return 'text/markdown;charset=utf-8';
+  }
+};
 
 export const exportResults = (results: SearchResult[], format: 'json' | 'csv' | 'markdown'): string => {
   switch (format) {
