@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Header } from './components/Header';
 import { SearchInterface } from './components/SearchInterface';
 import { DorkCatalog } from './components/DorkCatalog';
 import { ResultsDisplay } from './components/ResultsDisplay';
 import { Dashboard } from './components/Dashboard';
 import { googleDorks } from './data/dorks';
-import { performSearch, exportResults } from './utils/searchEngine';
+import { performSearch, exportResults, getExportMimeType } from './utils/searchEngine';
+import { loadSavedQueries, persistSavedQueries } from './utils/savedQueries';
 import { GoogleDork, SearchResult, FilterState, SavedQuery } from './types';
 
 type View = 'search' | 'catalog' | 'dashboard';
@@ -21,7 +22,11 @@ function App() {
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [selectedDorks, setSelectedDorks] = useState<string[]>([]);
-  const [savedQueries, setSavedQueries] = useState<SavedQuery[]>([]);
+  const [savedQueries, setSavedQueries] = useState<SavedQuery[]>(() => loadSavedQueries());
+
+  useEffect(() => {
+    persistSavedQueries(savedQueries);
+  }, [savedQueries]);
 
   const handleSearch = async (query: string, filters: FilterState) => {
     setIsSearching(true);
@@ -37,10 +42,14 @@ function App() {
   };
 
   const handleSaveQuery = (name: string, query: string) => {
+    const normalizedName = name.trim();
+    const normalizedQuery = query.trim();
+    if (!normalizedName || !normalizedQuery) return;
+
     const newQuery: SavedQuery = {
       id: Date.now().toString(),
-      name,
-      dorks: [query],
+      name: normalizedName,
+      dorks: [normalizedQuery],
       lastRun: new Date().toISOString(),
       resultCount: searchResults.length,
     };
@@ -55,16 +64,16 @@ function App() {
     const format = requestedFormat as 'json' | 'csv' | 'markdown';
 
     const exportData = exportResults(searchResults, format);
-    const blob = new Blob([exportData], { type: 'text/plain' });
+    const blob = new Blob([exportData], { type: getExportMimeType(format) });
     const url = URL.createObjectURL(blob);
 
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `dork-results.${format}`;
+    anchor.download = \`dork-results.\${format}\`;
     document.body.appendChild(anchor);
     anchor.click();
     document.body.removeChild(anchor);
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const handleSelectDork = (dork: GoogleDork) => {
@@ -114,11 +123,11 @@ function App() {
               <button
                 key={tab.id}
                 onClick={() => setCurrentView(tab.id)}
-                className={`flex-1 py-2 px-4 text-sm font-medium rounded-md transition-colors ${
+                className={\`flex-1 py-2 px-4 text-sm font-medium rounded-md transition-colors \${
                   currentView === tab.id
                     ? 'bg-blue-600 text-white'
                     : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
-                }`}
+                }\`}
               >
                 {tab.label}
               </button>
